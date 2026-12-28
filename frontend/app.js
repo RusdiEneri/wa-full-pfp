@@ -86,8 +86,6 @@ const viewSuccess = document.getElementById('view-success');
 const stepNav1 = document.getElementById('step-nav-1');
 const stepNav2 = document.getElementById('step-nav-2');
 const stepNav3 = document.getElementById('step-nav-3');
-const stepLine1 = document.getElementById('step-line-1');
-const stepLine2 = document.getElementById('step-line-2');
 
 // Scan View Elements
 const qrBox = document.getElementById('qr-box');
@@ -487,12 +485,10 @@ function setStep(stepNumber) {
   viewScan.classList.add('hidden');
   viewSuccess.classList.add('hidden');
 
-  // Reset step pills
+  // Reset step markers
   stepNav1.classList.remove('active');
   stepNav2.classList.remove('active');
   stepNav3.classList.remove('active');
-  stepLine1.classList.remove('active');
-  stepLine2.classList.remove('active');
 
   if (stepNumber === 1) {
     viewUpload.classList.remove('hidden');
@@ -501,14 +497,11 @@ function setStep(stepNumber) {
     viewScan.classList.remove('hidden');
     stepNav1.classList.add('active');
     stepNav2.classList.add('active');
-    stepLine1.classList.add('active');
   } else if (stepNumber === 3) {
     viewSuccess.classList.remove('hidden');
     stepNav1.classList.add('active');
     stepNav2.classList.add('active');
     stepNav3.classList.add('active');
-    stepLine1.classList.add('active');
-    stepLine2.classList.add('active');
   }
 }
 
@@ -706,18 +699,25 @@ function restartApp() {
    ========================================================================== */
 function initSettings() {
   inputBackendUrl.value = state.backendUrl;
+  let lastTrigger = null;
 
-  const openModal = () => {
+  const openModal = (trigger) => {
+    lastTrigger = trigger || null;
     inputBackendUrl.value = state.backendUrl;
     settingsModal.classList.remove('hidden');
+    inputBackendUrl.focus();
   };
 
   const closeModal = () => {
     settingsModal.classList.add('hidden');
+    if (lastTrigger) {
+      lastTrigger.focus();
+      lastTrigger = null;
+    }
   };
 
-  btnOpenSettings.addEventListener('click', openModal);
-  serverStatusBtn.addEventListener('click', openModal);
+  btnOpenSettings.addEventListener('click', () => openModal(btnOpenSettings));
+  serverStatusBtn.addEventListener('click', () => openModal(serverStatusBtn));
   btnCloseModal.addEventListener('click', closeModal);
 
   settingsModal.addEventListener('click', (e) => {

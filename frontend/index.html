@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>WhatsApp Full Profile Picture - Pasang Foto Profil No Crop HD</title>
-  
+
   <!-- Primary Meta Tags -->
   <meta name="title" content="WhatsApp Full Profile Picture - Pasang Foto Profil No Crop HD">
   <meta name="description" content="Pasang foto profil WhatsApp ukuran penuh tanpa terpotong (No Crop) dan resolusi tinggi HD. Aman, privasi terjaga, dan otomatis logout seketika.">
@@ -19,6 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <meta name="theme-color" content="#FFEB3B">
+  <meta name="color-scheme" content="light dark">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
@@ -97,35 +98,39 @@
     ]
   }
   </script>
-  
-  <!-- Google Fonts: Inter & JetBrains Mono (Neubrutalism Stack) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
-  
+
   <link rel="stylesheet" href="style.css">
-  
+
+  <script>
+    (function () {
+      var saved = localStorage.getItem('wa_pfp_theme');
+      var theme = saved === 'dark' || saved === 'light'
+        ? saved
+        : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+
   <!-- Cloudflare Turnstile API -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onloadTurnstileCallback&render=explicit" async defer></script>
 </head>
 <body>
-  <div class="app-layout">
-    <!-- Navbar -->
-    <header class="top-nav">
-      <div class="nav-content">
-        <a href="/" class="brand-badge" aria-label="Beranda WA Full Profile">
-          <img src="/favicon-32x32.png" width="28" height="28" alt="Favicon" class="brand-avatar">
-          <span class="brand-name">WA Full Profile</span>
+  <div class="app-shell">
+    <header class="navbar">
+      <div class="navbar-inner">
+        <a href="/" class="brand" aria-label="Beranda WA Full Profile">
+          <img src="/favicon-32x32.png" width="28" height="28" alt="" class="brand-mark">
+          <span class="brand-text">WA Full Profile</span>
         </a>
 
-        <div class="nav-actions">
-          <button id="server-status-btn" class="status-indicator status-checking" type="button" title="Periksa status koneksi server">
-            <span class="status-indicator-dot"></span>
-            <span id="server-status-text">Memeriksa Server...</span>
+        <div class="navbar-tools">
+          <button id="server-status-btn" class="status-chip status-checking" type="button" aria-label="Status server, klik untuk memeriksa ulang" title="Klik untuk memeriksa ulang status server">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="server-status-text">Memeriksa server</span>
           </button>
 
-          <button id="btn-theme-toggle" class="btn-icon" type="button" title="Beralih Tema Terang/Gelap" aria-label="Beralih Tema">
-            <svg id="theme-icon-sun" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button id="btn-theme-toggle" class="icon-btn" type="button" title="Beralih tema terang atau gelap" aria-label="Beralih tema">
+            <svg id="theme-icon-sun" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="5"></circle>
               <line x1="12" y1="1" x2="12" y2="3"></line>
               <line x1="12" y1="21" x2="12" y2="23"></line>
@@ -136,13 +141,13 @@
               <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
               <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
             </svg>
-            <svg id="theme-icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg id="theme-icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
           </button>
 
-          <button id="btn-open-settings" class="btn-icon" type="button" title="Pengaturan Server" aria-label="Pengaturan Server">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button id="btn-open-settings" class="icon-btn" type="button" title="Pengaturan server" aria-label="Pengaturan server">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
@@ -151,392 +156,302 @@
       </div>
     </header>
 
-    <!-- Main Content Container -->
-    <main class="main-content">
-      <div class="desktop-workspace-grid">
-        <!-- Desktop Sidebar: Context, Visual Ratio Guide & Privacy Guarantees -->
-        <aside class="workspace-sidebar">
-          <!-- Hero Intro Card -->
-          <div class="sidebar-card hero-card">
-            <div class="tag-pill">
-              <span class="tag-dot"></span>
-              No Crop HD Profile
-            </div>
-            <h1 class="page-title">Foto Profil WhatsApp Ukuran Penuh</h1>
-            <p class="page-desc">Pasang foto profil WhatsApp tanpa terpotong (No Crop) dengan ketajaman HD. Sesi WhatsApp otomatis dikeluarkan seketika setelah foto terpasang demi keamanan privasi Anda.</p>
+    <main class="page">
+      <div class="workspace">
+        <!-- Context column: explains the problem, then the fix -->
+        <aside class="context">
+          <div class="context-intro">
+            <h1 class="title-xl">Foto profil WhatsApp, utuh tanpa dipotong.</h1>
+            <p class="prose">WhatsApp di ponsel memaksa foto ke kotak persegi, jadi bagian atas dan bawah foto ikut terbuang. Alat ini memasang foto lewat WhatsApp Web pada ukuran yang diizinkan, lalu mengeluarkan sesi secara otomatis.</p>
+
+            <dl class="fact-row">
+              <div class="fact">
+                <dt>Ukuran foto</dt>
+                <dd>535 &times; 720 px</dd>
+              </div>
+              <div class="fact">
+                <dt>Rasio terbaik</dt>
+                <dd>3:4 atau 9:16</dd>
+              </div>
+              <div class="fact">
+                <dt>Setelah selesai</dt>
+                <dd>Logout otomatis</dd>
+              </div>
+            </dl>
           </div>
 
-          <!-- Aspect Ratio Visual Guide Card -->
-          <div class="sidebar-card ratio-guide-card">
-            <h2 class="sidebar-card-title">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                <line x1="9" y1="3" x2="9" y2="21"></line>
-              </svg>
-              Perbandingan Tampilan Foto
-            </h2>
-            <div class="ratio-comparison-grid">
-              <div class="ratio-item cropped-side">
-                <span class="ratio-badge danger-badge">WhatsApp HP</span>
-                <div class="ratio-box square-box" title="WhatsApp HP memotong foto menjadi persegi 1:1 sehingga subjek bawah terpotong">
-                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="Simulasi crop 1:1 WhatsApp ponsel" class="ratio-demo-img cropped-img" loading="lazy">
-                  <span class="ratio-tag-overlay tag-cropped">1:1 Crop</span>
+          <section class="context-block" aria-labelledby="compare-heading">
+            <h2 id="compare-heading" class="block-heading">Kenapa fotonya terpotong?</h2>
+            <div class="compare-frames">
+              <figure class="compare-figure">
+                <div class="compare-media compare-media--square">
+                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="Simulasi foto terpotong persegi 1:1 di WhatsApp ponsel" class="ratio-demo-img" loading="lazy">
                 </div>
-                <span class="ratio-caption">Terpotong Persegi</span>
-              </div>
-              <div class="ratio-divider" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                  <polyline points="12 5 19 12 12 19"></polyline>
-                </svg>
-              </div>
-              <div class="ratio-item full-side">
-                <span class="ratio-badge success-badge">WA Full Profile</span>
-                <div class="ratio-box vertical-box" title="Foto tampil penuh rasio 9:16 tanpa terpotong">
-                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="Foto vertikal utuh tanpa crop" class="ratio-demo-img full-img" loading="lazy">
-                  <span class="ratio-tag-overlay tag-full">No Crop</span>
-                </div>
-                <span class="ratio-caption">Tampil Utuh (HD)</span>
-              </div>
-            </div>
-            <p class="ratio-guide-note">
-              WhatsApp Web mengizinkan foto vertikal hingga 535x720 px sehingga seluruh subjek foto tetap utuh tanpa terpotong saat dibuka di info kontak.
-            </p>
-          </div>
+                <figcaption class="compare-caption">
+                  <span class="compare-tag">WhatsApp HP</span>
+                  <span class="compare-note">1:1, pinggir foto hilang</span>
+                </figcaption>
+              </figure>
 
-          <!-- Security & Privacy Guarantee Card -->
-          <div class="sidebar-card security-card-side">
-            <h2 class="sidebar-card-title">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-              </svg>
-              Jaminan Privasi &amp; Keamanan
-            </h2>
-            <ul class="security-checklist">
-              <li class="security-check-item">
-                <span class="check-icon" aria-hidden="true">&#10003;</span>
-                <div class="check-text">
-                  <strong>Auto-Logout Seketika:</strong> Sesi WhatsApp Web langsung dikeluarkan otomatis begitu foto profil sukses terpasang.
+              <figure class="compare-figure">
+                <div class="compare-media compare-media--tall">
+                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="Simulasi foto vertikal yang tampil utuh tanpa crop" class="ratio-demo-img" loading="lazy">
                 </div>
+                <figcaption class="compare-caption">
+                  <span class="compare-tag compare-tag--accent">Alat ini</span>
+                  <span class="compare-note">9:16, foto tampil utuh</span>
+                </figcaption>
+              </figure>
+            </div>
+            <p class="prose prose--small">WhatsApp Web menerima foto vertikal sampai 535 &times; 720 px, jadi subjek di kepala sampai kaki tetap terlihat saat info kontak dibuka.</p>
+          </section>
+
+          <section class="context-block" aria-labelledby="privacy-heading">
+            <h2 id="privacy-heading" class="block-heading">Yang tidak dilakukan pada akun Anda</h2>
+            <ul class="checklist">
+              <li class="checklist-item">
+                <span class="check-mark" aria-hidden="true">&#10003;</span>
+                <span><strong>Sesi langsung diputus.</strong> Perangkat tertaut dikeluarkan begitu foto selesai dipasang.</span>
               </li>
-              <li class="security-check-item">
-                <span class="check-icon" aria-hidden="true">&#10003;</span>
-                <div class="check-text">
-                  <strong>Database Ephemeral:</strong> Sesi diproses dalam SQLite sementara yang langsung dihapus permanen dari server.
-                </div>
+              <li class="checklist-item">
+                <span class="check-mark" aria-hidden="true">&#10003;</span>
+                <span><strong>Chat tidak dibaca.</strong> Server hanya memanggil API foto profil, bukan pesan atau kontak.</span>
               </li>
-              <li class="security-check-item">
-                <span class="check-icon" aria-hidden="true">&#10003;</span>
-                <div class="check-text">
-                  <strong>Zero-Retention Chat:</strong> Sistem hanya memanggil API avatar profil, tidak membaca kontak maupun obrolan Anda.
-                </div>
+              <li class="checklist-item">
+                <span class="check-mark" aria-hidden="true">&#10003;</span>
+                <span><strong>Data sesi dibuang.</strong> Basis data sesi bersifat sementara dan dihapus setelah proses berakhir.</span>
               </li>
             </ul>
-          </div>
+          </section>
         </aside>
 
-        <!-- Right Side: Interactive Card Panel -->
-        <div class="card-panel">
-          <!-- Mobile-only header (hidden on desktop screens >= 992px) -->
-          <div class="header-intro mobile-only-intro">
-            <h1 class="page-title">Foto Profil WhatsApp Ukuran Penuh</h1>
-            <p class="page-desc">Pasang foto profil WhatsApp tanpa terpotong (No Crop) dan beresolusi tajam. Sesi WhatsApp otomatis dikeluarkan seketika setelah foto terpasang demi keamanan privasi Anda.</p>
+        <!-- Tool column: the actual three-step flow -->
+        <section class="tool" aria-labelledby="tool-heading">
+          <div class="mobile-intro">
+            <h1 class="title-xl">Foto profil WhatsApp, utuh tanpa dipotong.</h1>
+            <p class="prose">WhatsApp di ponsel memaksa foto ke kotak persegi, jadi bagian atas dan bawah foto ikut terbuang. Alat ini memasang foto lewat WhatsApp Web pada ukuran yang diizinkan, lalu mengeluarkan sesi secara otomatis.</p>
           </div>
 
-          <!-- Informative Guide Callout (Mobile/Tablet friendly) -->
-          <div class="info-note mobile-only-note" role="note">
-            <div class="info-note-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="16" x2="12" y2="12"></line>
-                <line x1="12" y1="8" x2="12.01" y2="8"></line>
-              </svg>
-            </div>
-            <div class="info-note-content">
-              <p class="info-note-text">
-                <strong>Mengapa menggunakan alat ini?</strong> Aplikasi WhatsApp ponsel memotong foto menjadi persegi (1:1). Alat ini mengirim foto vertikal beresolusi hingga 535x720 px melalui protokol WhatsApp Web agar tetap utuh saat dilihat di info kontak.
-              </p>
-            </div>
+          <div class="tool-head">
+            <h2 id="tool-heading" class="tool-title">Pasang foto baru</h2>
+            <p class="tool-sub">Tiga langkah: pilih foto, tautkan WhatsApp, selesai.</p>
           </div>
 
-          <!-- Progress Steps -->
-          <nav class="flow-steps" aria-label="Alur Pemasangan Foto">
-            <div class="flow-step active" id="step-nav-1">
+          <nav class="steps" aria-label="Alur pemasangan foto">
+            <div class="step active" id="step-nav-1">
               <span class="step-num">1</span>
-              <span class="step-text">Pilih Foto</span>
+              <span class="step-text">Pilih foto</span>
             </div>
-            <div class="flow-divider" id="step-line-1"></div>
-            <div class="flow-step" id="step-nav-2">
+            <div class="step" id="step-nav-2">
               <span class="step-num">2</span>
               <span class="step-text">Tautkan WhatsApp</span>
             </div>
-            <div class="flow-divider" id="step-line-2"></div>
-            <div class="flow-step" id="step-nav-3">
+            <div class="step" id="step-nav-3">
               <span class="step-num">3</span>
               <span class="step-text">Selesai</span>
             </div>
           </nav>
 
-          <!-- VIEW 1: Upload & Adjust -->
+          <!-- VIEW 1: Upload & adjust -->
           <section id="view-upload" class="stage-view active">
-            <!-- Dropzone -->
             <div class="file-uploader" id="drop-zone" role="button" tabindex="0" aria-label="Area unggah foto profil">
-            <label for="file-input" class="hidden">Pilih File Foto Profil</label>
-            <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/jpg" aria-label="Pilih file gambar foto profil" hidden>
-            
-            <div class="upload-idle" id="drop-empty">
-              <div class="upload-icon-container" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                  <polyline points="17 8 12 3 7 8"></polyline>
-                  <line x1="12" y1="3" x2="12" y2="15"></line>
-                </svg>
-              </div>
-              <h2 class="upload-lead">Pilih atau Seret Foto ke Sini</h2>
-              <p class="upload-sub">Mendukung format JPG, PNG, atau WEBP. Disarankan rasio vertikal (3:4 atau 9:16) agar pas di layar profil WhatsApp.</p>
-            </div>
+              <label for="file-input" class="hidden">Pilih file foto profil</label>
+              <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/jpg" aria-label="Pilih file gambar foto profil" hidden>
 
-            <!-- Preview Card -->
-            <div class="upload-preview hidden" id="drop-preview">
-              <div class="dual-preview-grid">
-                <!-- Preview Full Vertical -->
-                <div class="preview-box">
-                  <span class="preview-label">Tampilan Penuh (Saat Foto Dibuka)</span>
-                  <div class="preview-frame-rect">
-                    <img id="preview-image" src="" alt="Preview Foto Profil Penuh">
-                  </div>
-                </div>
-
-                <!-- Preview Circular Avatar -->
-                <div class="preview-box">
-                  <span class="preview-label">Tampilan Lingkaran (Daftar Obrolan)</span>
-                  <div class="preview-avatar-wrap">
-                    <div class="preview-avatar-circle">
-                      <img id="preview-avatar-circle-img" src="" alt="Preview Avatar Lingkaran">
-                    </div>
-                  </div>
-                  <span class="preview-hint">Bagian tengah yang terlihat pada ikon avatar obrolan</span>
-                </div>
-              </div>
-
-              <div class="preview-actions-bar">
-                <div class="file-summary">
-                  <span class="file-title" id="file-name-display">foto.jpg</span>
-                  <span class="file-res" id="file-dim-display">1080 x 1920 px</span>
-                </div>
-                <button type="button" id="btn-change-image" class="btn-subtle">Ganti Foto</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Connection Mode Switcher -->
-          <div class="method-box">
-            <label class="form-label">Metode Tautkan WhatsApp:</label>
-            <div class="segmented-control" role="tablist">
-              <button type="button" class="segment-btn active" id="tab-qr" data-method="qr" role="tab" aria-selected="true">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="3" width="7" height="7"></rect>
-                  <rect x="14" y="3" width="7" height="7"></rect>
-                  <rect x="14" y="14" width="7" height="7"></rect>
-                  <rect x="3" y="14" width="7" height="7"></rect>
-                </svg>
-                Scan Kode QR
-              </button>
-              <button type="button" class="segment-btn" id="tab-phone" data-method="phone" role="tab" aria-selected="false">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-                </svg>
-                Kode Pairing (Nomor HP)
-              </button>
-            </div>
-
-            <!-- Phone Input Field -->
-            <div id="phone-input-group" class="phone-box hidden">
-              <label for="input-phone-number" class="sub-label">Nomor WhatsApp (Format Internasional):</label>
-              <div class="input-phone-wrapper">
-                <span class="phone-sign">+</span>
-                <input type="tel" id="input-phone-number" placeholder="6281234567890" autocomplete="tel">
-              </div>
-              <p class="field-guide">Contoh: <strong>6281234567890</strong> (Gunakan kode negara 62, tanpa angka 0 di depan).</p>
-            </div>
-          </div>
-
-          <!-- Cloudflare Turnstile Verification -->
-          <div id="turnstile-wrapper" class="turnstile-container hidden">
-            <div id="turnstile-widget" class="turnstile-slot"></div>
-            <p id="turnstile-feedback" class="turnstile-note"></p>
-          </div>
-
-          <!-- Submit Button -->
-          <div class="submit-container">
-            <button type="button" id="btn-start-process" class="btn-action" disabled>
-              <span class="btn-caption">Mulai Pasang Foto Profil</span>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </button>
-          </div>
-        </section>
-
-        <!-- VIEW 2: Scanning & Processing -->
-        <section id="view-scan" class="stage-view hidden">
-          <div class="verify-layout">
-            <!-- QR Display Box -->
-            <div id="qr-box" class="qr-panel">
-              <div class="qr-canvas-holder">
-                <img id="qr-image" src="" alt="Kode QR WhatsApp" class="qr-visual hidden">
-                
-                <div id="qr-loading-spinner" class="loader-box">
-                  <div class="circular-spin"></div>
-                  <p class="loader-text">Menyiapkan koneksi WhatsApp...</p>
-                </div>
-              </div>
-
-              <div class="instruction-box">
-                <p class="guide-lead">Langkah Scan di WhatsApp HP Anda:</p>
-                <ol class="guide-steps">
-                  <li>Buka WhatsApp pada ponsel Anda</li>
-                  <li>Buka <strong>Pengaturan / Menu Titik Tiga</strong> &gt; <strong>Perangkat Tertaut</strong></li>
-                  <li>Pilih <strong>Tautkan Perangkat</strong> lalu arahkan kamera ke kode QR di atas</li>
-                </ol>
-              </div>
-            </div>
-
-            <!-- Pairing Code Display Box -->
-            <div id="pairing-box" class="pairing-panel hidden">
-              <p class="pairing-header">Masukkan Kode Pairing pada Ponsel Anda:</p>
-              
-              <div class="pairing-code-card">
-                <span class="pairing-code-val" id="pairing-code-text">------</span>
-                <button type="button" id="btn-copy-pairing" class="btn-copy" title="Salin kode pairing">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              <div class="upload-idle" id="drop-empty">
+                <div class="upload-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
                   </svg>
-                  <span id="copy-btn-text">Salin</span>
+                </div>
+                <p class="upload-lead">Klik atau seret foto ke sini</p>
+                <p class="upload-sub">JPG, PNG, atau WEBP, maksimal 15 MB. Foto vertikal 3:4 atau 9:16 memberi hasil paling utuh.</p>
+              </div>
+
+              <div class="upload-preview hidden" id="drop-preview">
+                <div class="preview-grid">
+                  <figure class="preview-item">
+                    <div class="preview-frame preview-frame--full">
+                      <img id="preview-image" src="" alt="Pratinjau foto profil penuh">
+                    </div>
+                    <figcaption class="preview-label">Tampilan penuh</figcaption>
+                  </figure>
+
+                  <figure class="preview-item">
+                    <div class="preview-frame preview-frame--avatar">
+                      <img id="preview-avatar-circle-img" src="" alt="Pratinjau avatar lingkaran">
+                    </div>
+                    <figcaption class="preview-label">Potongan avatar chat</figcaption>
+                  </figure>
+                </div>
+
+                <div class="preview-meta">
+                  <div class="file-summary">
+                    <span class="file-title" id="file-name-display">foto.jpg</span>
+                    <span class="file-res" id="file-dim-display">1080 x 1920 px</span>
+                  </div>
+                  <button type="button" id="btn-change-image" class="btn-secondary btn-sm">Ganti foto</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="method">
+              <span class="field-label" id="method-label">Cara menautkan WhatsApp</span>
+              <div class="segmented" role="tablist" aria-labelledby="method-label">
+                <button type="button" class="segment-btn active" id="tab-qr" data-method="qr" role="tab" aria-selected="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="14" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                  </svg>
+                  Scan kode QR
+                </button>
+                <button type="button" class="segment-btn" id="tab-phone" data-method="phone" role="tab" aria-selected="false">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                  </svg>
+                  Kode pairing
                 </button>
               </div>
 
-              <div class="instruction-box">
-                <p class="guide-lead">Cara Memasukkan Kode di WhatsApp HP:</p>
-                <ol class="guide-steps">
-                  <li>Buka notifikasi WhatsApp di HP atau masuk ke <strong>Perangkat Tertaut</strong></li>
-                  <li>Pilih <strong>Tautkan dengan nomor telepon</strong></li>
-                  <li>Ketikkan 8 karakter kode pairing yang tertera di atas</li>
-                </ol>
+              <div id="phone-input-group" class="phone-field hidden">
+                <label for="input-phone-number" class="field-label">Nomor WhatsApp</label>
+                <div class="input-prefixed">
+                  <span class="input-prefix" aria-hidden="true">+</span>
+                  <input type="tel" id="input-phone-number" placeholder="6281234567890" autocomplete="tel">
+                </div>
+                <p class="field-note">Pakai kode negara 62 tanpa angka 0 di depan, misal <strong>6281234567890</strong>.</p>
               </div>
             </div>
 
-            <!-- Live Status Message -->
-            <div class="live-status-block">
-              <div class="pulse-indicator">
-                <span class="live-dot"></span>
-                <span class="live-heading">Status Proses</span>
-              </div>
-              <p class="live-info" id="live-status-message">Menyiapkan koneksi aman...</p>
+            <div id="turnstile-wrapper" class="turnstile-container hidden">
+              <div id="turnstile-widget" class="turnstile-slot"></div>
+              <p id="turnstile-feedback" class="turnstile-note"></p>
             </div>
 
-            <!-- Cancel Button -->
-            <div class="cancel-wrap">
-              <button type="button" id="btn-cancel-session" class="btn-cancel">
-                Batalkan Sesi
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <!-- VIEW 3: Success Completed -->
-        <section id="view-success" class="stage-view hidden">
-          <div class="done-panel">
-            <div class="done-icon-circle">
-              <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
+            <button type="button" id="btn-start-process" class="btn-primary" disabled>
+              <span>Pasang foto profil</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
               </svg>
+            </button>
+          </section>
+
+          <!-- VIEW 2: Scanning & processing -->
+          <section id="view-scan" class="stage-view hidden">
+            <div class="verify">
+              <div id="qr-box" class="qr-panel">
+                <div class="qr-frame">
+                  <img id="qr-image" src="" alt="Kode QR WhatsApp" class="qr-visual hidden">
+                  <div id="qr-loading-spinner" class="loader">
+                    <div class="spinner" aria-hidden="true"></div>
+                    <p class="loader-text">Menyiapkan koneksi WhatsApp</p>
+                  </div>
+                </div>
+
+                <div class="guide">
+                  <p class="guide-lead">Scan dari ponsel Anda</p>
+                  <ol class="guide-steps">
+                    <li>Buka WhatsApp di ponsel.</li>
+                    <li>Masuk ke <strong>Pengaturan</strong> &rarr; <strong>Perangkat tertaut</strong>.</li>
+                    <li>Pilih <strong>Tautkan perangkat</strong>, lalu arahkan kamera ke kode QR.</li>
+                  </ol>
+                </div>
+              </div>
+
+              <div id="pairing-box" class="pairing-panel hidden">
+                <p class="guide-lead">Masukkan kode ini di ponsel</p>
+                <div class="pairing-code">
+                  <span class="pairing-code-val" id="pairing-code-text">------</span>
+                  <button type="button" id="btn-copy-pairing" class="btn-secondary btn-sm" title="Salin kode pairing">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <span id="copy-btn-text">Salin</span>
+                  </button>
+                </div>
+
+                <div class="guide">
+                  <p class="guide-lead">Cara memasukkannya</p>
+                  <ol class="guide-steps">
+                    <li>Buka notifikasi WhatsApp atau menu <strong>Perangkat tertaut</strong>.</li>
+                    <li>Pilih <strong>Tautkan dengan nomor telepon</strong>.</li>
+                    <li>Ketik 8 karakter kode di atas.</li>
+                  </ol>
+                </div>
+              </div>
+
+              <div class="live-status">
+                <span class="live-heading"><span class="live-dot" aria-hidden="true"></span>Status proses</span>
+                <p class="live-info" id="live-status-message" role="status">Menyiapkan koneksi aman</p>
+              </div>
+
+              <button type="button" id="btn-cancel-session" class="btn-danger">Batalkan sesi</button>
             </div>
+          </section>
 
-            <h2 class="done-title">Foto Profil Berhasil Dipasang</h2>
-            <p class="done-subtitle" id="success-desc-text">
-              Foto profil WhatsApp Anda kini telah tampil dalam resolusi penuh tanpa terpotong (No Crop).
-            </p>
-
-            <div class="security-card">
-              <div class="shield-badge">
-                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <!-- VIEW 3: Success -->
+          <section id="view-success" class="stage-view hidden">
+            <div class="done">
+              <div class="done-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
                 </svg>
               </div>
-              <div class="shield-info">
-                <h3 class="shield-heading">Privasi Terjaga &amp; Aman</h3>
-                <p class="shield-desc">Sesi WhatsApp Web telah langsung dikeluarkan (<strong>Logged Out</strong>) secara otomatis. Tidak ada pesan, kontak, atau data pribadi yang disimpan di server.</p>
+
+              <h2 class="done-title">Foto profil sudah terpasang</h2>
+              <p class="done-subtitle" id="success-desc-text">Foto kini tampil penuh tanpa terpotong saat info kontak dibuka.</p>
+
+              <div class="notice">
+                <p><strong>Sesi sudah dikeluarkan.</strong> WhatsApp Web di server ini sudah logout, dan tidak ada pesan, kontak, atau foto yang disimpan setelah proses selesai.</p>
               </div>
-            </div>
 
-            <div class="done-actions">
-              <button type="button" id="btn-restart" class="btn-action">
-                Pasang Foto Baru
-              </button>
+              <button type="button" id="btn-restart" class="btn-primary">Pasang foto lain</button>
             </div>
-          </div>
+          </section>
         </section>
-      </div> <!-- end .card-panel -->
-    </div> <!-- end .desktop-workspace-grid -->
-
-    <!-- Secondary Info Cards (Neubrutalism Asymmetric Grid) -->
-    <section class="desktop-feature-cards" aria-label="Informasi dan Panduan Teknis">
-      <div class="feature-card">
-        <div class="feature-card-header">
-          <span class="feature-step-tag">Alur Teknis</span>
-          <h2 class="feature-title">Bagaimana Cara Kerjanya?</h2>
-        </div>
-        <p class="feature-desc">
-          Aplikasi ini memanfaatkan antarmuka multi-device resmi WhatsApp Web melalui pustaka whatsmeow. Foto dioptimasi menggunakan algoritma Lanczos hingga resolusi maksimal 535x720 piksel, lalu diunggah langsung ke server WhatsApp tanpa pemotongan persegi otomatis.
-        </p>
       </div>
 
-      <div class="feature-card">
-        <div class="feature-card-header">
-          <span class="feature-step-tag">Tips Foto</span>
-          <h2 class="feature-title">Rasio dan Framing Ideal</h2>
-        </div>
-        <p class="feature-desc">
-          Gunakan foto berorientasi vertikal dengan rasio 3:4 atau 9:16 (seperti foto portrait kamera ponsel). Posisikan subjek utama atau wajah di area tengah agar tetap terlihat seimbang saat ditampilkan pada thumbnail lingkaran daftar obrolan WhatsApp.
-        </p>
-      </div>
-    </section>
-  </main>
+      <section class="notes" aria-label="Catatan teknis">
+        <article class="note">
+          <h2 class="note-title">Bagaimana foto dikirim</h2>
+          <p class="note-text">Alat ini memakai antarmuka multi-device resmi WhatsApp Web lewat pustaka whatsmeow. Foto diolah dengan algoritma Lanczos, diunggah pada ukuran maksimal 535 &times; 720 px, lalu perangkat langsung dikeluarkan.</p>
+        </article>
+        <article class="note">
+          <h2 class="note-title">Agar subjek tetap terlihat</h2>
+          <p class="note-text">Pakai foto vertikal 3:4 atau 9:16 dan letakkan wajah di area tengah. Bagian tengah itulah yang dipakai WhatsApp untuk avatar bulat di daftar obrolan, sementara foto penuh muncul di info kontak.</p>
+        </article>
+      </section>
+    </main>
 
-    <!-- Settings Modal -->
     <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
       <div class="modal-window">
         <div class="modal-top">
-          <h2 id="modal-heading" class="modal-header-title">Pengaturan Server Backend</h2>
-          <button type="button" id="btn-close-modal" class="btn-modal-close" aria-label="Tutup pengaturan">&times;</button>
+          <h2 id="modal-heading" class="modal-title">Pengaturan server backend</h2>
+          <button type="button" id="btn-close-modal" class="modal-close" aria-label="Tutup pengaturan">&times;</button>
         </div>
-        <div class="modal-content">
-          <p class="modal-explanation">
-            Jika frontend ini di-deploy di Vercel atau sub-domain terpisah, Anda dapat menghubungkannya ke alamat backend khusus di bawah ini:
-          </p>
-          <div class="form-field">
-            <label for="input-backend-url" class="field-label">URL Backend Server:</label>
-            <input type="text" id="input-backend-url" class="field-input" placeholder="Contoh: https://ppfull.mangrusdi.my.id">
-            <span class="field-note">Kosongkan jika frontend dan backend berada dalam satu domain atau server lokal.</span>
+        <div class="modal-body">
+          <p class="prose prose--small">Jika halaman ini dideploy terpisah dari backend, isi alamat backend di bawah.</p>
+          <div class="field">
+            <label for="input-backend-url" class="field-label">URL backend</label>
+            <input type="text" id="input-backend-url" class="field-input" placeholder="https://contoh: alamat backend Anda">
+            <p class="field-note">Kosongkan bila frontend dan backend berada di domain yang sama.</p>
           </div>
         </div>
         <div class="modal-bottom">
-          <button type="button" id="btn-save-settings" class="btn-action btn-compact">Simpan Pengaturan</button>
+          <button type="button" id="btn-save-settings" class="btn-primary btn-sm">Simpan pengaturan</button>
         </div>
       </div>
     </div>
 
-    <!-- Footer -->
-    <footer class="app-footer">
+    <footer class="footer">
       <div class="footer-inner">
-        <p class="footer-tech">
-          Ditenagai oleh <a href="https://github.com/tulir/whatsmeow" target="_blank" rel="noopener">whatsmeow</a> &bull; WhatsApp Full Profile Picture Tool
-        </p>
-        <p class="footer-legal">
-          Alat ini tidak berafiliasi dengan WhatsApp Inc. Sesi hanya berjalan sementara untuk mengunggah foto profil kemudian seketika keluar.
-        </p>
+        <p class="footer-tech">Ditenagai <a href="https://github.com/tulir/whatsmeow" target="_blank" rel="noopener">whatsmeow</a> &middot; WhatsApp Full Profile Picture Tool</p>
+        <p class="footer-legal">Tidak berafiliasi dengan WhatsApp Inc. Sesi hanya hidup selama proses unggah foto.</p>
       </div>
     </footer>
   </div>

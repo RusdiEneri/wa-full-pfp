@@ -136,12 +136,14 @@ sequenceDiagram
 
 ## Desain Antarmuka (Neubrutalism System)
 
-Aplikasi ini menggunakan sistem desain **Neubrutalism** sesuai panduan spesifikasi di [DESIGN.md](file:///c:/Users/Administrator/Documents/PROJECT-GITHUB/ppfull/DESIGN.md):
+Aplikasi ini memakai sistem desain **Neubrutalism** sesuai [DESIGN.md](DESIGN.md), dengan disiplin tambahan supaya tidak jatuh jadi template generik:
 
-* **Karakter Visual Kuat**: Garis tepi tegas (`border: 3px solid #121212`), bayangan keras (`box-shadow: 4px 4px 0 #121212`), sudut membulat taktil (8px), dan palet warna kontras tinggi.
-* **Tata Letak Desktop Seimbang**: Memanfaatkan CSS Grid 2 kolom pada layar lebar (1200px container) dengan sidebar edukatif di sebelah kiri (kartu info fitur, visual perbandingan rasio, checklist keamanan) dan panel kerja interaktif di sebelah kanan, sehingga ruang desktop terisi rapi tanpa terasa sesak.
-* **Responsif Sepenuhnya**: Pada tablet dan ponsel (layar di bawah 992px), kisi otomatis bertransformasi menjadi susunan satu kolom yang ringkas dan nyaman dioperasikan satu tangan tanpa horizontal scroll.
-* **Dual Theme**: Tersedia mode Gelap (Dark Mode) dan mode Terang (Light Mode) yang dapat diaktifkan melalui tombol toggle di navbar dengan transisi CSS halus.
+* **Satu kanvas, satu tinta, satu aksen**: latar krem `#FBF7EC`, garis dan teks hitam `#17150F`, dan aksen kuning `#FFEB3B` yang hanya dipakai pada aksi utama, langkah aktif, dan penanda. Merah dan biru hanya muncul sebagai status, bukan dekorasi.
+* **Garis keras dan bayangan offset**: border 2–3 px solid, bayangan `4px 4px 0` tanpa blur, radius kecil 3–8 px. Tanpa gradient, blur, glow, maupun glassmorphism.
+* **Tipografi sistem**: stack `system-ui` untuk teks dan `ui-monospace` untuk angka teknis (resolusi, kode pairing), sehingga tidak ada font eksternal yang menghambat render.
+* **Struktur tiga zona**: navbar sticky, workspace dua kolom (konteks dan alasan di kiri, alat tiga langkah di kanan), lalu catatan teknis di bawahnya. Di bawah 1024 px kolom bertumpuk dan panel alat tampil lebih dulu karena itulah pekerjaan utama di ponsel.
+* **Dual theme**: mode terang dan gelap dengan token yang sama, dipilih dari preferensi sistem lalu diingat lewat `localStorage`.
+
 
 ---
 
