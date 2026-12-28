@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>404 - Halaman Tidak Ditemukan | WA Full Profile Picture</title>
+  <title>404 Halaman Tidak Ditemukan - WA Full Profile Picture</title>
 
   <meta name="robots" content="noindex, follow">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -15,6 +15,15 @@
   <meta name="color-scheme" content="light dark">
 
   <link rel="stylesheet" href="/style.css">
+  <script>
+    (function () {
+      var saved = localStorage.getItem('wa_pfp_theme');
+      var theme = saved === 'dark' || saved === 'light'
+        ? saved
+        : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
 </head>
 <body>
   <div class="app-shell">
@@ -38,19 +47,10 @@
 
     <footer class="footer">
       <div class="footer-inner">
-        <p class="footer-legal">&copy; 2026 WA Full Profile Picture Tool &middot; Foto profil WhatsApp tanpa crop</p>
+        <p class="footer-tech">WhatsApp Full Profile Picture Tool</p>
+        <p class="footer-legal">Foto profil WhatsApp tanpa crop</p>
       </div>
     </footer>
   </div>
-
-  <script>
-    (function () {
-      var saved = localStorage.getItem('wa_pfp_theme');
-      var theme = saved === 'dark' || saved === 'light'
-        ? saved
-        : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      document.documentElement.setAttribute('data-theme', theme);
-    })();
-  </script>
 </body>
 </html>

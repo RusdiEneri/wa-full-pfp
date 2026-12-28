@@ -22,22 +22,18 @@ function getDefaultBackendUrl() {
   const saved = localStorage.getItem('wa_pfp_backend_url');
   if (saved && saved.trim() !== '') {
     const cleanSaved = saved.trim().replace(/\/+$/, '');
-    // Abaikan jika sebelumnya tersimpan URL frontend Vercel/mangrusdi.my.id yang bukan backend Go
+    // Ignore legacy saved frontend URLs that are not the Go backend
     if (!cleanSaved.includes('mangrusdi.my.id') && !cleanSaved.includes('vercel.app')) {
       return cleanSaved;
     }
     localStorage.removeItem('wa_pfp_backend_url');
   }
-  // Jika dibuka lokal di komputer saat development (localhost/127.0.0.1)
   if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
     return window.location.origin;
   }
-  // Jika dibuka langsung di dalam web space Hugging Face
   if (window.location.hostname.includes('hf.space')) {
     return window.location.origin;
   }
-  // Default utama untuk produksi (misal di https://ppfull.mangrusdi.my.id/ atau Vercel):
-  // Langsung terhubung ke backend resmi Hugging Face agar pengguna awam tinggal upload foto saja
   return DEFAULT_HF_BACKEND;
 }
 
@@ -56,15 +52,21 @@ const state = {
 
 // DOM Elements
 const dropZone = document.getElementById('drop-zone');
+const btnPickFile = document.getElementById('btn-pick-file');
 const fileInput = document.getElementById('file-input');
-const dropEmpty = document.getElementById('drop-empty');
 const dropPreview = document.getElementById('drop-preview');
 const previewImage = document.getElementById('preview-image');
 const previewAvatarCircleImg = document.getElementById('preview-avatar-circle-img');
 const fileNameDisplay = document.getElementById('file-name-display');
 const fileDimDisplay = document.getElementById('file-dim-display');
+const ratioWarning = document.getElementById('ratio-warning');
 const btnChangeImage = document.getElementById('btn-change-image');
 const btnStart = document.getElementById('btn-start-process');
+const startHint = document.getElementById('start-hint');
+
+const toolAlert = document.getElementById('tool-alert');
+const toolAlertText = document.getElementById('tool-alert-text');
+const btnDismissAlert = document.getElementById('btn-dismiss-alert');
 
 const btnCopyPairing = document.getElementById('btn-copy-pairing');
 const copyBtnText = document.getElementById('copy-btn-text');
@@ -75,7 +77,8 @@ const turnstileFeedback = document.getElementById('turnstile-feedback');
 
 const tabQr = document.getElementById('tab-qr');
 const tabPhone = document.getElementById('tab-phone');
-const phoneInputGroup = document.getElementById('phone-input-group');
+const panelQr = document.getElementById('panel-qr');
+const panelPhone = document.getElementById('panel-phone');
 const inputPhoneNumber = document.getElementById('input-phone-number');
 
 // Views & Steps
@@ -95,6 +98,9 @@ const pairingBox = document.getElementById('pairing-box');
 const pairingCodeText = document.getElementById('pairing-code-text');
 const liveStatusMessage = document.getElementById('live-status-message');
 const btnCancelSession = document.getElementById('btn-cancel-session');
+const cancelConfirm = document.getElementById('cancel-confirm');
+const btnConfirmCancel = document.getElementById('btn-confirm-cancel');
+const btnKeepSession = document.getElementById('btn-keep-session');
 const btnRestart = document.getElementById('btn-restart');
 
 // Theme Elements
@@ -107,9 +113,25 @@ const serverStatusBtn = document.getElementById('server-status-btn');
 const serverStatusText = document.getElementById('server-status-text');
 const btnOpenSettings = document.getElementById('btn-open-settings');
 const settingsModal = document.getElementById('settings-modal');
+const settingsForm = document.getElementById('settings-form');
 const btnCloseModal = document.getElementById('btn-close-modal');
+const btnResetSettings = document.getElementById('btn-reset-settings');
 const inputBackendUrl = document.getElementById('input-backend-url');
-const btnSaveSettings = document.getElementById('btn-save-settings');
+
+/* ==========================================================================
+   Inline Feedback Helpers (replaces window.alert / window.confirm)
+   ========================================================================== */
+function showAlert(message) {
+  if (!toolAlert || !toolAlertText) return;
+  toolAlertText.textContent = message;
+  toolAlert.classList.remove('hidden');
+}
+
+function clearAlert() {
+  if (!toolAlert || !toolAlertText) return;
+  toolAlertText.textContent = '';
+  toolAlert.classList.add('hidden');
+}
 
 /* ==========================================================================
    Backend URL & WebSocket Helpers
@@ -125,29 +147,41 @@ function getBackendWsUrl() {
   const httpUrl = getBackendHttpUrl();
   if (httpUrl.startsWith('https://')) {
     return 'wss://' + httpUrl.replace('https://', '') + '/ws';
-  } else if (httpUrl.startsWith('http://')) {
+  }
+  if (httpUrl.startsWith('http://')) {
     return 'ws://' + httpUrl.replace('http://', '') + '/ws';
   }
-  // Fallback
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${protocol}//${window.location.host}/ws`;
 }
 
 let isWakingUp = false;
+let healthTimer = null;
+
+function setServerStatus(statusClass, label) {
+  if (!serverStatusBtn || !serverStatusText) return;
+  serverStatusBtn.className = `status-chip ${statusClass}`;
+  serverStatusText.textContent = label;
+  serverStatusBtn.setAttribute('aria-label', `${label}. Klik untuk memeriksa ulang.`);
+  serverStatusBtn.setAttribute('title', `${label}. Klik untuk memeriksa ulang.`);
+}
 
 function updateStartButtonState() {
   if (!state.currentImageBase64) {
     btnStart.disabled = true;
     btnStart.title = 'Pilih foto profil terlebih dahulu';
+    if (startHint) startHint.textContent = 'Pilih foto terlebih dahulu untuk memulai.';
     return;
   }
   if (state.turnstileEnabled && !state.turnstileToken) {
     btnStart.disabled = true;
-    btnStart.title = 'Selesaikan verifikasi keamanan Cloudflare di atas terlebih dahulu';
+    btnStart.title = 'Selesaikan verifikasi keamanan Cloudflare di atas';
+    if (startHint) startHint.textContent = 'Selesaikan verifikasi keamanan Cloudflare di atas.';
     return;
   }
   btnStart.disabled = false;
   btnStart.title = 'Mulai pasang foto profil';
+  if (startHint) startHint.textContent = 'Siap dipasang. Klik tombol untuk membuat kode tautan.';
 }
 
 function resetTurnstile() {
@@ -160,7 +194,9 @@ function resetTurnstile() {
     }
   }
   if (turnstileFeedback) {
-    turnstileFeedback.textContent = '';
+    turnstileFeedback.textContent = state.turnstileEnabled
+      ? 'Selesaikan centang keamanan di atas sebelum memasang foto.'
+      : '';
     turnstileFeedback.className = 'turnstile-note';
   }
   updateStartButtonState();
@@ -169,9 +205,7 @@ function resetTurnstile() {
 let turnstileRetryCount = 0;
 const MAX_TURNSTILE_RETRIES = 20;
 
-// Callback otomatis saat script Cloudflare Turnstile selesai dimuat
-window.onloadTurnstileCallback = function() {
-  console.log('[Turnstile] Cloudflare Turnstile API siap.');
+window.onloadTurnstileCallback = function () {
   if (state.turnstileEnabled && state.turnstileSiteKey) {
     renderTurnstileWidget();
   }
@@ -191,14 +225,18 @@ function renderTurnstileWidget() {
       return;
     }
     try {
-      const currentTheme = document.documentElement.getAttribute('data-theme') || 'auto';
+      const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+      if (turnstileFeedback) {
+        turnstileFeedback.textContent = 'Selesaikan centang keamanan di atas sebelum memasang foto.';
+        turnstileFeedback.className = 'turnstile-note';
+      }
       state.turnstileWidgetId = window.turnstile.render('#turnstile-widget', {
         sitekey: state.turnstileSiteKey,
-        theme: currentTheme === 'light' ? 'light' : 'dark',
+        theme: currentTheme === 'dark' ? 'dark' : 'light',
         callback: (token) => {
           state.turnstileToken = token;
           if (turnstileFeedback) {
-            turnstileFeedback.textContent = 'Verifikasi keamanan berhasil.';
+            turnstileFeedback.textContent = 'Verifikasi keamanan selesai.';
             turnstileFeedback.className = 'turnstile-note success';
           }
           trackEvent('turnstile_success');
@@ -207,7 +245,7 @@ function renderTurnstileWidget() {
         'expired-callback': () => {
           state.turnstileToken = null;
           if (turnstileFeedback) {
-            turnstileFeedback.textContent = 'Verifikasi kedaluwarsa. Silakan centang ulang.';
+            turnstileFeedback.textContent = 'Verifikasi kedaluwarsa. Centang ulang untuk melanjutkan.';
             turnstileFeedback.className = 'turnstile-note error';
           }
           updateStartButtonState();
@@ -218,24 +256,26 @@ function renderTurnstileWidget() {
         'error-callback': () => {
           state.turnstileToken = null;
           if (turnstileFeedback) {
-            turnstileFeedback.textContent = 'Gagal memuat verifikasi Cloudflare Turnstile.';
+            turnstileFeedback.textContent = 'Gagal memuat Cloudflare Turnstile. Periksa koneksi atau matikan pemblokir iklan.';
             turnstileFeedback.className = 'turnstile-note error';
           }
           updateStartButtonState();
         },
       });
     } catch (err) {
-      console.error('[Turnstile] Gagal inisialisasi render widget:', err);
+      console.error('[Turnstile] Gagal render widget:', err);
+      if (turnstileFeedback) {
+        turnstileFeedback.textContent = 'Gagal menyiapkan widget verifikasi. Muat ulang halaman untuk mencoba lagi.';
+        turnstileFeedback.className = 'turnstile-note error';
+      }
     }
   } else {
     turnstileRetryCount++;
     if (turnstileRetryCount <= MAX_TURNSTILE_RETRIES) {
       setTimeout(renderTurnstileWidget, 300);
-    } else {
-      if (turnstileFeedback) {
-        turnstileFeedback.textContent = 'Gagal memuat Cloudflare Turnstile. Periksa koneksi internet atau matikan ad-blocker.';
-        turnstileFeedback.className = 'turnstile-note error';
-      }
+    } else if (turnstileFeedback) {
+      turnstileFeedback.textContent = 'Cloudflare Turnstile belum termuat. Periksa koneksi internet atau matikan pemblokir iklan.';
+      turnstileFeedback.className = 'turnstile-note error';
     }
   }
 }
@@ -243,9 +283,9 @@ function renderTurnstileWidget() {
 async function fetchBackendConfig() {
   try {
     const base = getBackendHttpUrl();
-    const res = await fetch(`${base}/config`, { 
+    const res = await fetch(`${base}/config`, {
       method: 'GET',
-      mode: 'cors' 
+      mode: 'cors',
     });
     if (res.ok) {
       const data = await res.json();
@@ -255,15 +295,12 @@ async function fetchBackendConfig() {
           state.turnstileSiteKey = data.turnstile_site_key;
         }
         renderTurnstileWidget();
-      } else {
-        // Jika server lokal secara sengaja mematikan Turnstile
-        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-          state.turnstileEnabled = false;
-          state.turnstileSiteKey = null;
-          state.turnstileToken = null;
-          if (turnstileWrapper) turnstileWrapper.classList.add('hidden');
-          updateStartButtonState();
-        }
+      } else if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+        state.turnstileEnabled = false;
+        state.turnstileSiteKey = null;
+        state.turnstileToken = null;
+        if (turnstileWrapper) turnstileWrapper.classList.add('hidden');
+        updateStartButtonState();
       }
     }
   } catch (err) {
@@ -271,48 +308,49 @@ async function fetchBackendConfig() {
   }
 }
 
-async function checkBackendHealth() {
+async function checkBackendHealth(manualTrigger = false) {
   const base = getBackendHttpUrl();
+  if (manualTrigger) {
+    isWakingUp = false;
+    clearTimeout(healthTimer);
+  }
   if (!isWakingUp) {
-    serverStatusBtn.className = 'status-indicator status-checking';
-    serverStatusText.textContent = 'Memeriksa Backend...';
+    setServerStatus('status-checking', 'Memeriksa server');
   }
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 20000);
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-    const res = await fetch(`${base}/health`, { 
-      method: 'GET', 
+    const res = await fetch(`${base}/health`, {
+      method: 'GET',
       mode: 'cors',
-      signal: controller.signal 
+      signal: controller.signal,
     });
     clearTimeout(timeoutId);
 
     if (res.ok) {
       isWakingUp = false;
-      serverStatusBtn.className = 'status-indicator status-online';
-      serverStatusText.textContent = 'Backend Online (Siap)';
-      // Ambil konfigurasi publik dari backend saat online
+      setServerStatus('status-online', 'Server siap');
       fetchBackendConfig();
     } else if (res.status === 502 || res.status === 503 || res.status === 504 || res.status === 429) {
       isWakingUp = true;
-      serverStatusBtn.className = 'status-indicator status-waking';
-      serverStatusText.textContent = res.status === 429 ? 'Menunggu Antrean Server...' : 'Membangunkan Server (~25d)...';
-      setTimeout(checkBackendHealth, 4000);
+      setServerStatus(
+        'status-waking',
+        res.status === 429 ? 'Antrean penuh' : 'Menyalakan server'
+      );
+      healthTimer = setTimeout(() => checkBackendHealth(false), 4000);
     } else {
       throw new Error(`Status ${res.status}`);
     }
   } catch (err) {
     if (err.name === 'AbortError' || isWakingUp) {
       isWakingUp = true;
-      serverStatusBtn.className = 'status-indicator status-waking';
-      serverStatusText.textContent = 'Membangunkan Server (~25d)...';
-      setTimeout(checkBackendHealth, 4000);
+      setServerStatus('status-waking', 'Menyalakan server');
+      healthTimer = setTimeout(() => checkBackendHealth(false), 4000);
     } else {
       isWakingUp = false;
-      serverStatusBtn.className = 'status-indicator status-offline';
-      serverStatusText.textContent = 'Backend Offline';
+      setServerStatus('status-offline', 'Server offline');
     }
   }
 }
@@ -321,28 +359,15 @@ async function checkBackendHealth() {
    File Upload & Drag-and-Drop
    ========================================================================== */
 function initDropZone() {
-  // Click drop zone opens file picker
-  dropZone.addEventListener('click', (e) => {
-    if (e.target !== btnChangeImage && !btnChangeImage.contains(e.target)) {
-      fileInput.click();
-    }
-  });
-
-  // Keyboard accessibility (Enter / Space)
-  dropZone.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      fileInput.click();
-    }
-  });
-
-  btnChangeImage.addEventListener('click', (e) => {
-    e.stopPropagation();
+  btnPickFile.addEventListener('click', () => {
     fileInput.click();
   });
 
-  // Drag over
-  ['dragenter', 'dragover'].forEach(name => {
+  btnChangeImage.addEventListener('click', () => {
+    fileInput.click();
+  });
+
+  ['dragenter', 'dragover'].forEach((name) => {
     dropZone.addEventListener(name, (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -350,8 +375,7 @@ function initDropZone() {
     });
   });
 
-  // Drag leave
-  ['dragleave', 'drop'].forEach(name => {
+  ['dragleave', 'drop'].forEach((name) => {
     dropZone.addEventListener(name, (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -359,7 +383,6 @@ function initDropZone() {
     });
   });
 
-  // Handle dropped file
   dropZone.addEventListener('drop', (e) => {
     const files = e.dataTransfer.files;
     if (files.length > 0) {
@@ -367,7 +390,6 @@ function initDropZone() {
     }
   });
 
-  // Handle file input change
   fileInput.addEventListener('change', () => {
     if (fileInput.files.length > 0) {
       handleSelectedFile(fileInput.files[0]);
@@ -376,14 +398,16 @@ function initDropZone() {
 }
 
 function handleSelectedFile(file) {
-  if (!file.type.startsWith('image/')) {
-    alert('File harus berupa gambar dengan format JPG, PNG, atau WEBP.');
+  clearAlert();
+
+  if (!file.type || !file.type.startsWith('image/')) {
+    showAlert('File harus berupa gambar JPG, PNG, atau WEBP. Pilih ulang file gambar.');
     return;
   }
 
-  const MAX_FILE_SIZE = 15 * 1024 * 1024; // 15MB
+  const MAX_FILE_SIZE = 15 * 1024 * 1024;
   if (file.size > MAX_FILE_SIZE) {
-    alert('Ukuran file terlalu besar (maksimal 15 MB). Silakan pilih foto dengan ukuran lebih kecil.');
+    showAlert('Ukuran file melebihi batas 15 MB. Perkecil atau pilih foto lain.');
     return;
   }
 
@@ -391,34 +415,49 @@ function handleSelectedFile(file) {
   fileNameDisplay.textContent = file.name;
 
   const reader = new FileReader();
+  reader.onerror = () => {
+    showAlert('File gambar tidak bisa dibaca oleh browser. Coba pilih file lain.');
+  };
   reader.onload = (e) => {
     const rawData = e.target.result;
     const tempImg = new Image();
+    tempImg.onerror = () => {
+      showAlert('Gambar rusak atau formatnya tidak didukung browser. Gunakan JPG, PNG, atau WEBP.');
+    };
     tempImg.onload = () => {
       let w = tempImg.naturalWidth;
       let h = tempImg.naturalHeight;
-
-      // Hitung label rasio yang informatif
-      let ratioText = 'Rasio Vertikal';
       const ratio = w / h;
-      if (Math.abs(ratio - 9 / 16) < 0.08) {
-        ratioText = 'Rasio 9:16 (Ideal No Crop)';
-      } else if (Math.abs(ratio - 3 / 4) < 0.08) {
-        ratioText = 'Rasio 3:4 (Vertikal)';
-      } else if (Math.abs(ratio - 1) < 0.08) {
-        ratioText = 'Rasio 1:1 (Persegi)';
-      } else if (ratio > 1.2) {
-        ratioText = 'Rasio Horizontal (Kurang optimal)';
-      }
-      fileDimDisplay.textContent = `${tempImg.naturalWidth} x ${tempImg.naturalHeight} px (${ratioText})`;
 
-      // Scale to max 1080x1920 for fast network transfer
+      let ratioText = 'vertikal';
+      let warnText = '';
+      if (Math.abs(ratio - 9 / 16) < 0.08) {
+        ratioText = '9:16, vertikal';
+      } else if (Math.abs(ratio - 3 / 4) < 0.08) {
+        ratioText = '3:4, vertikal';
+      } else if (Math.abs(ratio - 1) < 0.08) {
+        ratioText = '1:1, persegi';
+        warnText = 'Foto ini sudah persegi, jadi hasilnya sama dengan unggahan normal dari ponsel.';
+      } else if (ratio > 1.08) {
+        ratioText = 'horizontal';
+        warnText = 'Foto mendatar (landscape). Gunakan foto vertikal 3:4 atau 9:16 agar lebih penuh di info kontak.';
+      }
+
+      fileDimDisplay.textContent = `${tempImg.naturalWidth} × ${tempImg.naturalHeight} px (${ratioText})`;
+      if (warnText) {
+        ratioWarning.textContent = warnText;
+        ratioWarning.classList.remove('hidden');
+      } else {
+        ratioWarning.textContent = '';
+        ratioWarning.classList.add('hidden');
+      }
+
       const maxW = 1080;
       const maxH = 1920;
       if (w > maxW || h > maxH) {
-        const ratio = Math.min(maxW / w, maxH / h);
-        w = Math.round(w * ratio);
-        h = Math.round(h * ratio);
+        const scale = Math.min(maxW / w, maxH / h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
       }
 
       const canvas = document.createElement('canvas');
@@ -427,16 +466,15 @@ function handleSelectedFile(file) {
       const ctx = canvas.getContext('2d');
       ctx.drawImage(tempImg, 0, 0, w, h);
 
-      // Store optimized JPEG (quality 0.95)
       state.currentImageBase64 = canvas.toDataURL('image/jpeg', 0.95);
       previewImage.src = state.currentImageBase64;
       if (previewAvatarCircleImg) {
         previewAvatarCircleImg.src = state.currentImageBase64;
       }
-      updateStartButtonState();
 
-      dropEmpty.classList.add('hidden');
+      btnPickFile.classList.add('hidden');
       dropPreview.classList.remove('hidden');
+      updateStartButtonState();
     };
     tempImg.src = rawData;
   };
@@ -444,27 +482,55 @@ function handleSelectedFile(file) {
 }
 
 /* ==========================================================================
-   Tab / Method Selection
+   Accessible Tabs (QR / Pairing Code)
    ========================================================================== */
+function selectMethod(method, focusTab = false) {
+  state.connectionMethod = method;
+  const isQr = method === 'qr';
+
+  tabQr.classList.toggle('active', isQr);
+  tabQr.setAttribute('aria-selected', String(isQr));
+  tabQr.tabIndex = isQr ? 0 : -1;
+
+  tabPhone.classList.toggle('active', !isQr);
+  tabPhone.setAttribute('aria-selected', String(!isQr));
+  tabPhone.tabIndex = isQr ? -1 : 0;
+
+  panelQr.classList.toggle('hidden', !isQr);
+  panelPhone.classList.toggle('hidden', isQr);
+
+  if (focusTab) {
+    (isQr ? tabQr : tabPhone).focus();
+  }
+  trackEvent('click_whatsapp', { method });
+}
+
 function initTabs() {
-  tabQr.addEventListener('click', () => {
-    state.connectionMethod = 'qr';
-    tabQr.classList.add('active');
-    tabPhone.classList.remove('active');
-    phoneInputGroup.classList.add('hidden');
-    trackEvent('click_whatsapp', { method: 'qr' });
-  });
-
+  tabQr.addEventListener('click', () => selectMethod('qr', false));
   tabPhone.addEventListener('click', () => {
-    state.connectionMethod = 'phone';
-    tabPhone.classList.add('active');
-    tabQr.classList.remove('active');
-    phoneInputGroup.classList.remove('hidden');
+    selectMethod('phone', false);
     inputPhoneNumber.focus();
-    trackEvent('click_whatsapp', { method: 'phone' });
   });
 
-  // Realtime phone input sanitizer
+  const tabs = [tabQr, tabPhone];
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const nextIndex = e.key === 'ArrowRight'
+          ? (index + 1) % tabs.length
+          : (index - 1 + tabs.length) % tabs.length;
+        selectMethod(tabs[nextIndex].dataset.method, true);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        selectMethod('qr', true);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        selectMethod('phone', true);
+      }
+    });
+  });
+
   if (inputPhoneNumber) {
     inputPhoneNumber.addEventListener('input', () => {
       let val = inputPhoneNumber.value.replace(/\D/g, '');
@@ -477,31 +543,34 @@ function initTabs() {
 }
 
 /* ==========================================================================
-   View Navigation
+   View & Stepper Navigation
    ========================================================================== */
 function setStep(stepNumber) {
-  // Hide all views
   viewUpload.classList.add('hidden');
   viewScan.classList.add('hidden');
   viewSuccess.classList.add('hidden');
 
-  // Reset step markers
-  stepNav1.classList.remove('active');
-  stepNav2.classList.remove('active');
-  stepNav3.classList.remove('active');
+  const steps = [stepNav1, stepNav2, stepNav3];
+  steps.forEach((el, idx) => {
+    const num = idx + 1;
+    el.classList.toggle('active', num === stepNumber);
+    el.classList.toggle('is-done', num < stepNumber);
+    if (num === stepNumber) {
+      el.setAttribute('aria-current', 'step');
+    } else {
+      el.removeAttribute('aria-current');
+    }
+  });
+
+  if (cancelConfirm) cancelConfirm.classList.add('hidden');
+  if (btnCancelSession) btnCancelSession.classList.remove('hidden');
 
   if (stepNumber === 1) {
     viewUpload.classList.remove('hidden');
-    stepNav1.classList.add('active');
   } else if (stepNumber === 2) {
     viewScan.classList.remove('hidden');
-    stepNav1.classList.add('active');
-    stepNav2.classList.add('active');
   } else if (stepNumber === 3) {
     viewSuccess.classList.remove('hidden');
-    stepNav1.classList.add('active');
-    stepNav2.classList.add('active');
-    stepNav3.classList.add('active');
   }
 }
 
@@ -509,21 +578,24 @@ function setStep(stepNumber) {
    WebSocket & Process Execution
    ========================================================================== */
 function startProcess() {
+  clearAlert();
+
   if (!state.currentImageBase64) {
-    alert('Silakan pilih foto terlebih dahulu.');
+    showAlert('Pilih foto terlebih dahulu sebelum memulai.');
+    btnPickFile.focus();
     return;
   }
 
   if (state.turnstileEnabled && !state.turnstileToken) {
-    alert('Silakan selesaikan verifikasi keamanan terlebih dahulu.');
+    showAlert('Selesaikan verifikasi keamanan Cloudflare terlebih dahulu.');
     return;
   }
 
   let pairNumber = '';
   if (state.connectionMethod === 'phone') {
     pairNumber = inputPhoneNumber.value.trim().replace(/\D+/g, '');
-    if (!pairNumber || pairNumber.length < 9 || pairNumber.length > 16) {
-      alert('Masukkan nomor WhatsApp yang valid (termasuk kode negara, minimal 9 digit, misal: 628123456789).');
+    if (!pairNumber || pairNumber.length < 10 || pairNumber.length > 16) {
+      showAlert('Masukkan nomor WhatsApp yang valid dengan kode negara (minimal 10 digit, contoh: 6281234567890).');
       inputPhoneNumber.focus();
       return;
     }
@@ -542,15 +614,13 @@ function startProcess() {
   if (state.connectionMethod === 'phone') {
     qrBox.classList.add('hidden');
     pairingBox.classList.remove('hidden');
-    pairingCodeText.textContent = '------';
+    pairingCodeText.textContent = '---- ----';
   } else {
     qrBox.classList.remove('hidden');
     pairingBox.classList.add('hidden');
   }
 
   const wsUrl = getBackendWsUrl();
-  console.log('Connecting to WebSocket:', wsUrl);
-
   try {
     state.socket = new WebSocket(wsUrl);
   } catch (err) {
@@ -561,14 +631,13 @@ function startProcess() {
   state.socket.onopen = () => {
     liveStatusMessage.textContent = 'Mengirim gambar ke server...';
     const sentToken = state.turnstileToken || '';
-    state.turnstileToken = null; // Token Turnstile hanya berlaku satu kali
-    const payload = {
+    state.turnstileToken = null;
+    state.socket.send(JSON.stringify({
       action: 'start',
       image: state.currentImageBase64,
       pair_number: pairNumber,
       turnstile_token: sentToken,
-    };
-    state.socket.send(JSON.stringify(payload));
+    }));
   };
 
   state.socket.onmessage = (event) => {
@@ -580,34 +649,28 @@ function startProcess() {
     }
   };
 
-  state.socket.onerror = (err) => {
-    console.error('WebSocket error:', err);
-    handleError('Terjadi kesalahan koneksi ke server backend. Pastikan backend aktif.');
+  state.socket.onerror = () => {
+    handleError('Tidak bisa terhubung ke server backend. Periksa status server di pojok kanan atas lalu coba lagi.');
   };
 
   state.socket.onclose = (e) => {
-    console.log('WebSocket closed:', e.code, e.reason);
     if (state.isProcessing) {
-      const detail = e.reason ? `: ${e.reason}` : (e.code ? ` (Kode: ${e.code})` : '');
-      handleError(`Koneksi terputus dari server${detail}.`);
+      const detail = e.reason ? `: ${e.reason}` : (e.code ? ` (kode ${e.code})` : '');
+      handleError(`Koneksi ke server terputus${detail}. Periksa koneksi Anda dan coba lagi.`);
     }
   };
 }
 
 function handleServerMessage(msg) {
-  console.log('Server message:', msg);
-
   if (msg.message) {
     liveStatusMessage.textContent = msg.message;
   }
 
   switch (msg.type) {
     case 'status':
-      // Status update is already rendered above
       break;
 
     case 'qr':
-      // Display QR code image
       if (msg.qr_image) {
         qrImage.src = msg.qr_image;
         qrImage.classList.remove('hidden');
@@ -616,7 +679,6 @@ function handleServerMessage(msg) {
       break;
 
     case 'pairing_code':
-      // Display pairing code
       if (msg.code) {
         pairingCodeText.textContent = formatPairingCode(msg.code);
       }
@@ -628,19 +690,19 @@ function handleServerMessage(msg) {
         state.socket.close();
         state.socket = null;
       }
+      clearAlert();
       resetTurnstile();
       trackEvent('process_success', { method: state.connectionMethod });
       setStep(3);
       break;
 
     case 'error':
-      handleError(msg.message || 'Terjadi kesalahan pada server WhatsApp.');
+      handleError(msg.message || 'Terjadi kesalahan pada server WhatsApp. Silakan coba lagi.');
       break;
   }
 }
 
 function formatPairingCode(code) {
-  // Format code to readable 4-4 digits if length 8
   const clean = code.replace(/\s+/g, '');
   if (clean.length === 8) {
     return clean.slice(0, 4) + ' - ' + clean.slice(4);
@@ -659,24 +721,35 @@ function handleError(errorMessage) {
   if (typeof errorMessage === 'string') {
     const lower = errorMessage.toLowerCase();
     if (lower.includes('zerogpu') || lower.includes('runs limit') || lower.includes('quota')) {
-      errorMessage = 'Batas kuota GPU Hugging Face tercapai pada sesi ini. Server WhatsApp Go berjalan tanpa GPU. Silakan muat ulang halaman atau akses langsung melalui domain aplikasi.';
+      errorMessage = 'Batas kuota server Hugging Face tercapai pada sesi ini. Muat ulang halaman atau coba beberapa saat lagi.';
     }
   }
 
-  alert(errorMessage);
   setStep(1);
+  showAlert(errorMessage);
 }
 
-function cancelSession() {
-  if (confirm('Yakin ingin membatalkan proses pemasangan foto?')) {
-    state.isProcessing = false;
-    if (state.socket) {
-      state.socket.close();
-      state.socket = null;
-    }
-    resetTurnstile();
-    setStep(1);
+function requestCancelSession() {
+  btnCancelSession.classList.add('hidden');
+  cancelConfirm.classList.remove('hidden');
+  btnConfirmCancel.focus();
+}
+
+function keepSession() {
+  cancelConfirm.classList.add('hidden');
+  btnCancelSession.classList.remove('hidden');
+  btnCancelSession.focus();
+}
+
+function confirmCancelSession() {
+  state.isProcessing = false;
+  if (state.socket) {
+    state.socket.close();
+    state.socket = null;
   }
+  clearAlert();
+  resetTurnstile();
+  setStep(1);
 }
 
 function restartApp() {
@@ -688,28 +761,38 @@ function restartApp() {
   }
   fileInput.value = '';
   state.currentImageBase64 = null;
-  dropEmpty.classList.remove('hidden');
+  ratioWarning.textContent = '';
+  ratioWarning.classList.add('hidden');
   dropPreview.classList.add('hidden');
+  btnPickFile.classList.remove('hidden');
+  clearAlert();
   resetTurnstile();
   setStep(1);
+  btnPickFile.focus();
 }
 
 /* ==========================================================================
-   Settings Modal
+   Settings Modal (with focus trap & Escape handling)
    ========================================================================== */
 function initSettings() {
   inputBackendUrl.value = state.backendUrl;
   let lastTrigger = null;
 
+  const getFocusable = () => Array.from(
+    settingsModal.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])')
+  );
+
   const openModal = (trigger) => {
     lastTrigger = trigger || null;
     inputBackendUrl.value = state.backendUrl;
     settingsModal.classList.remove('hidden');
+    settingsModal.setAttribute('aria-hidden', 'false');
     inputBackendUrl.focus();
   };
 
   const closeModal = () => {
     settingsModal.classList.add('hidden');
+    settingsModal.setAttribute('aria-hidden', 'true');
     if (lastTrigger) {
       lastTrigger.focus();
       lastTrigger = null;
@@ -717,7 +800,6 @@ function initSettings() {
   };
 
   btnOpenSettings.addEventListener('click', () => openModal(btnOpenSettings));
-  serverStatusBtn.addEventListener('click', () => openModal(serverStatusBtn));
   btnCloseModal.addEventListener('click', closeModal);
 
   settingsModal.addEventListener('click', (e) => {
@@ -726,18 +808,41 @@ function initSettings() {
     }
   });
 
-  // Close on Escape key
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !settingsModal.classList.contains('hidden')) {
+    if (settingsModal.classList.contains('hidden')) return;
+
+    if (e.key === 'Escape') {
       closeModal();
+      return;
+    }
+
+    if (e.key === 'Tab') {
+      const focusable = getFocusable();
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   });
 
-  btnSaveSettings.addEventListener('click', () => {
+  btnResetSettings.addEventListener('click', () => {
+    localStorage.removeItem('wa_pfp_backend_url');
+    state.backendUrl = getDefaultBackendUrl();
+    inputBackendUrl.value = state.backendUrl;
+  });
+
+  settingsForm.addEventListener('submit', (e) => {
+    e.preventDefault();
     const val = inputBackendUrl.value.trim();
     if (val) {
-      state.backendUrl = val;
-      localStorage.setItem('wa_pfp_backend_url', val);
+      state.backendUrl = val.replace(/\/+$/, '');
+      localStorage.setItem('wa_pfp_backend_url', state.backendUrl);
     } else {
       localStorage.removeItem('wa_pfp_backend_url');
       state.backendUrl = getDefaultBackendUrl();
@@ -746,7 +851,7 @@ function initSettings() {
     state.turnstileWidgetId = null;
     if (turnstileWidget) turnstileWidget.innerHTML = '';
     resetTurnstile();
-    checkBackendHealth();
+    checkBackendHealth(true);
   });
 }
 
@@ -754,16 +859,16 @@ function initCopyButton() {
   if (!btnCopyPairing) return;
   btnCopyPairing.addEventListener('click', async () => {
     const raw = pairingCodeText.textContent.replace(/[^A-Za-z0-9]/g, '');
-    if (!raw || raw === '------') return;
+    if (!raw || raw.length < 4) return;
     try {
       await navigator.clipboard.writeText(raw);
       trackEvent('click_whatsapp', { action: 'copy_pairing_code' });
-      if (copyBtnText) copyBtnText.textContent = 'Tersalin!';
+      if (copyBtnText) copyBtnText.textContent = 'Tersalin';
       setTimeout(() => {
         if (copyBtnText) copyBtnText.textContent = 'Salin';
       }, 2000);
     } catch (err) {
-      console.warn('Gagal menyalin kode:', err);
+      showAlert('Gagal menyalin otomatis. Pilih teks kode pairing lalu salin manual.');
     }
   });
 }
@@ -771,43 +876,49 @@ function initCopyButton() {
 /* ==========================================================================
    Theme Management (Light / Dark)
    ========================================================================== */
-function applyTheme(theme) {
+function applyTheme(theme, persist = true) {
   document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('wa_pfp_theme', theme);
-  if (theme === 'dark') {
-    if (themeIconSun) themeIconSun.classList.remove('hidden');
-    if (themeIconMoon) themeIconMoon.classList.add('hidden');
-  } else {
-    if (themeIconSun) themeIconSun.classList.add('hidden');
-    if (themeIconMoon) themeIconMoon.classList.remove('hidden');
+  if (persist) {
+    localStorage.setItem('wa_pfp_theme', theme);
+  }
+  const isDark = theme === 'dark';
+  if (themeIconSun) themeIconSun.classList.toggle('hidden', !isDark);
+  if (themeIconMoon) themeIconMoon.classList.toggle('hidden', isDark);
+  if (btnThemeToggle) {
+    btnThemeToggle.setAttribute('aria-label', isDark ? 'Ganti ke tema terang' : 'Ganti ke tema gelap');
+    btnThemeToggle.setAttribute('title', isDark ? 'Ganti ke tema terang' : 'Ganti ke tema gelap');
   }
 
-  // Sinkronkan tema Turnstile dengan tema halaman
+  // Re-render Turnstile in the matching theme and keep token state honest
   if (window.turnstile && state.turnstileWidgetId !== null) {
     try {
       window.turnstile.remove(state.turnstileWidgetId);
       state.turnstileWidgetId = null;
+      state.turnstileToken = null;
       renderTurnstileWidget();
+      updateStartButtonState();
     } catch (e) {
-      // Abaikan jika tidak didukung
+      // Ignore if unsupported
     }
   }
 }
 
 function initTheme() {
   const saved = localStorage.getItem('wa_pfp_theme');
+  const currentAttr = document.documentElement.getAttribute('data-theme');
   if (saved === 'dark' || saved === 'light') {
-    applyTheme(saved);
+    applyTheme(saved, false);
+  } else if (currentAttr === 'dark' || currentAttr === 'light') {
+    applyTheme(currentAttr, false);
   } else {
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    applyTheme(prefersDark ? 'dark' : 'light');
+    applyTheme(prefersDark ? 'dark' : 'light', false);
   }
 
   if (btnThemeToggle) {
     btnThemeToggle.addEventListener('click', () => {
       const current = document.documentElement.getAttribute('data-theme') || 'light';
-      const next = current === 'dark' ? 'light' : 'dark';
-      applyTheme(next);
+      applyTheme(current === 'dark' ? 'light' : 'dark', true);
     });
   }
 }
@@ -832,15 +943,18 @@ document.addEventListener('DOMContentLoaded', () => {
   initSettings();
   initCopyButton();
 
-  // Inisialisasi awal Turnstile & konfigurasi backend
-  renderTurnstileWidget();
-  fetchBackendConfig();
-
+  btnDismissAlert.addEventListener('click', clearAlert);
+  serverStatusBtn.addEventListener('click', () => checkBackendHealth(true));
   btnStart.addEventListener('click', startProcess);
-  btnCancelSession.addEventListener('click', cancelSession);
+  btnCancelSession.addEventListener('click', requestCancelSession);
+  btnConfirmCancel.addEventListener('click', confirmCancelSession);
+  btnKeepSession.addEventListener('click', keepSession);
   btnRestart.addEventListener('click', restartApp);
 
-  // Check health on start and periodically
-  checkBackendHealth();
-  setInterval(checkBackendHealth, 20000);
+  renderTurnstileWidget();
+  fetchBackendConfig();
+  checkBackendHealth(false);
+  setInterval(() => {
+    if (!isWakingUp) checkBackendHealth(false);
+  }, 20000);
 });

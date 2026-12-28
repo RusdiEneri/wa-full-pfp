@@ -4,8 +4,8 @@
   "description": "Pasang foto profil WhatsApp ukuran penuh tanpa terpotong (No Crop) dan kualitas jernih HD.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b141a",
-  "theme_color": "#128c7e",
+  "background_color": "#FBF7EC",
+  "theme_color": "#FFEB3B",
   "icons": [
     {
       "src": "/favicon-32x32.png",
